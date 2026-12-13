@@ -1,87 +1,66 @@
-# Telegram bot namunalari (PHP)
+# Telegram bot namunalari — Python versiyasi
 
-Portfolio saytidagi 6 ta botning ishlaydigan kodi. Hammasi **PHP 8.1+** da yozilgan, tashqi kutubxonasiz
-(faqat AI bot Anthropic SDK ishlatadi). Ma'lumotlar har bir botning `data/bot.db` (SQLite) faylida saqlanadi.
-Oddiy PHP hostingda ishlaydi — VPS shart emas.
+> **© 2026 Azamxon Inomov ([github.com/inomovazamxon](https://github.com/inomovazamxon)). Barcha huquqlar himoyalangan.**
+> Bu kod faqat ko'rish uchun ochiq: nusxalash, ishlatish, o'zgartirish va tarqatish muallifning yozma ruxsatisiz
+> taqiqlanadi. To'liq shartlar — [LICENSE](../LICENSE). *All rights reserved, view only — see [LICENSE](../LICENSE).*
 
-| Papka | Bot | Asosiy imkoniyatlar |
+Portfolio saytidagi 6 ta botning **Python + aiogram 3** dagi versiyasi. Xuddi shu botlarning PHP versiyasi —
+repozitoriyning asosiy papkasida (`../shop`, `../booking` …). Bu versiyada ham ma'lumotlar **SQLite** faylida saqlanadi (alohida server bazasi shart emas).
+
+| Papka (`python/` ichida) | Bot | Asosiy imkoniyatlar |
 |---|---|---|
-| `shop/` | Onlayn do'kon | Katalog, savat, buyurtma, Telegram Payments (Click/Payme), admin buyruqlari, buyurtma holati xabarnomasi |
+| `shop/` | Onlayn do'kon | Katalog, savat, buyurtma, Telegram Payments (Click/Payme), admin panel, buyurtma holati xabarnomasi |
 | `booking/` | Sartaroshxona navbati | Usta/xizmat/kun/vaqt tanlash, band vaqtlar yashiriladi, 1 soat oldin eslatma, Google Sheets (ixtiyoriy) |
-| `quiz/` | Test markazi | Fanlar bo'yicha test, har savolga vaqt, reyting, PDF sertifikat |
+| `quiz/` | Test markazi | Fanlar bo'yicha test, har savolga 30 soniya, reyting, PDF sertifikat |
 | `food/` | Kafe buyurtmasi | Menyu, geolokatsiya bo'yicha yetkazish narxi, kuryerlar guruhi, kunlik hisobot |
 | `post/` | Kanal boshqaruvi | Rejali postlar, majburiy obuna, guruhda obunasizlar xabarini o'chirish, statistika |
 | `ai/` | AI yordamchi | Kompaniya ma'lumotlari asosida javob (Claude), o'zbek/rus tili, operatorga uzatish, suhbat tarixi |
 
-`lib/` — umumiy kod: Telegram API, holatlar, klaviaturalar (`telegram.php`), PDF (`pdf.php`), Google Sheets (`sheets.php`).
+## O'rnatish (bir marta)
 
-## Botni sozlash
-
-1. Telegramda [@BotFather](https://t.me/BotFather) ga `/newbot` yozib, bot yarating va **token** oling.
-   Har bir bot uchun alohida token kerak (6 ta bot = 6 ta token).
-2. Bot papkasidagi `config.example.php` dan nusxa olib, nomini `config.php` qiling va tokenni yozing.
-3. O'z Telegram ID raqamingizni [@userinfobot](https://t.me/userinfobot) dan bilib, `admin_ids` ga yozing.
-
-## Kompyuterda sinash (webhook kerak emas)
+Python 3.10 yoki yangisi kerak.
 
 ```powershell
-cd D:\sayt\blog\bots\shop
-php bot.php poll
+cd python
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-Bot ishga tushadi va Telegram'dan xabarlarni o'zi so'rab oladi. To'xtatish: `Ctrl+C`.
-Eslatma, rejali post va hisobot kabi vaqtli ishlar ham shu rejimda o'zi bajariladi.
+## Botni ishga tushirish
 
-## Hostingga joylash
+1. Telegramda [@BotFather](https://t.me/BotFather) ga `/newbot` yozib, yangi bot yarating va **token** oling.
+2. Bot papkasidagi `.env.example` faylidan nusxa olib, nomini `.env` qiling va ichiga tokenni yozing.
+3. O'z Telegram ID raqamingizni [@userinfobot](https://t.me/userinfobot) dan bilib, `ADMIN_IDS` ga yozing.
+4. Ishga tushiring:
 
-**Eng oson yo'l — admin panel:** sayt bilan birga yuklangan bo'lsa, admin panel → «🤖 Botlar» bo'limida
-tokenni yozib, «Saqlash va ishga tushirish» ni bosing. Webhook o'zi ulanadi, cron havolasi shu yerda ko'rinadi.
-Quyidagi qo'lda usul faqat admin panelsiz ishlatish uchun.
+```powershell
+python shop\bot.py
+```
 
-1. `bots/` papkasini hostingdagi `public_html/bots/` ga yuklang (ichidagi `.htaccess` bilan birga —
-   u `config.php` va bazani brauzerdan yopadi, faqat `bot.php` ochiq qoladi).
-2. Har bir botda `config.php` ni to'ldiring.
-3. Webhook'ni ulang. Hostingda SSH/terminal bo'lsa:
-
-   ```bash
-   cd public_html/bots/shop
-   php bot.php setup https://saytingiz.uz/bots/shop/bot.php
-   ```
-
-   Buyruq oxirida cron uchun buyruq va havolani chiqarib beradi.
-   SSH bo'lmasa, kompyuterda `config.php` bilan shu buyruqni bir marta ishga tushirsangiz ham bo'ladi —
-   webhook Telegram tomonida saqlanadi.
-4. **Cron** (hosting panelida, har daqiqada) — eslatma, rejali post, test vaqti va hisobotlar uchun.
-   `booking`, `quiz`, `food`, `post` botlariga kerak:
-
-   ```
-   * * * * * php /home/foydalanuvchi/public_html/bots/booking/bot.php cron
-   ```
-
-   yoki panel faqat havola qabul qilsa — `setup` chiqargan `...bot.php?cron=...` havolasini qo'ying.
-5. Sayt `https://` bilan ochilishi shart (Telegram webhook faqat HTTPS bilan ishlaydi) —
-   hosting panelida bepul SSL'ni yoqing.
-
-Webhook'ni o'chirish: `php bot.php delete`. Xatolar `data/error.log` fayliga yoziladi.
+Har bir bot uchun alohida token kerak (6 ta bot = 6 ta token).
 
 ## Botlarga xos sozlamalar
 
-- **shop** — onlayn to'lov uchun BotFather → *Payments* dan Click yoki Payme ni ulang va `payment_token` ga yozing.
-  Bo'sh qolsa, faqat naqd to'lov. Mahsulot qo'shish: botda `/add`, statistika: `/admin`.
-- **booking** — ustalar, xizmatlar va ish vaqti `bot.php` boshidagi `SERVICES`, `MASTERS`, `WORK_HOURS` da.
-  Google Sheets: Google Cloud'da service account yarating, kalit faylini `booking/data/google-credentials.json`
-  qilib saqlang, jadvalni service account emailiga "Muharrir" qilib ulashing va `google_sheet_id` ni yozing.
-- **quiz** — savollar `questions.php` da. Vaqti tugagan savol cron orqali yopiladi (daqiqada bir marta);
-  vaqtidan keyin bosilgan javob esa darhol rad etiladi.
-- **food** — menyu `bot.php` boshidagi `MENU` da. Botni kuryerlar guruhiga qo'shing va guruh ID sini `courier_chat_id` ga yozing.
-- **post** — botni kanalga **admin** qilib qo'shing. Post rejalash: admin botga istalgan xabar yuboradi va vaqtini tanlaydi.
-  Guruhdagi xabarlarni ko'rishi uchun bot guruhda ham admin bo'lishi kerak.
-- **ai** — kompaniya ma'lumotlari `knowledge.txt` da. Bir marta `ai` papkasida `composer install` bajaring
-  (Anthropic PHP SDK o'rnatiladi; hostingda composer bo'lmasa, `vendor/` papkasini kompyuterdan yuklang).
-  Claude API kalitini [console.anthropic.com](https://console.anthropic.com) dan olib, `anthropic_api_key` ga yozing.
-  Operator mijoz xabariga *Reply* qilib javob beradi.
+- **shop** — onlayn to'lov uchun BotFather → *Payments* bo'limidan Click yoki Payme ni ulang va `PAYMENT_TOKEN` ga yozing. Bo'sh qolsa, faqat naqd to'lov ishlaydi. Mahsulot qo'shish: botda `/add`.
+- **booking** — ustalar, xizmatlar va ish vaqti `bot.py` boshidagi `MASTERS`, `SERVICES`, `WORK_HOURS` da. Google Sheets kerak bo'lsa: Google Cloud'da service account yarating, kalit faylini `booking/google-credentials.json` qilib saqlang, jadvalni service account emailiga ulashing va `GOOGLE_SHEET_ID` ni yozing.
+- **quiz** — savollar `questions.py` faylida. 70% va undan yuqori natijaga sertifikat beriladi.
+- **food** — menyu `bot.py` boshidagi `MENU` da. Kafe koordinatalari, yetkazish narxi va kuryerlar guruhi ID si `.env` da. Botni kuryerlar guruhiga qo'shing.
+- **post** — botni kanalga **admin** qilib qo'shing. Post rejalash: admin botga istalgan xabar (matn, rasm, video) yuboradi va vaqtini tanlaydi.
+- **ai** — kompaniya haqidagi ma'lumotlar `knowledge.txt` da, bot faqat shunga tayanib javob beradi. Claude API uchun kompyuterda `ant auth login` qiling yoki `.env` ga `ANTHROPIC_API_KEY` yozing ([console.anthropic.com](https://console.anthropic.com)). Operator guruhi ID sini `OPERATOR_CHAT_ID` ga yozing; operator foydalanuvchi xabariga *Reply* qilib javob beradi.
+
+## Serverga joylash
+
+Python bot doim ishlashi uchun doimiy ishlaydigan server (VPS) kerak — oddiy PHP hosting yetmaydi:
+
+```bash
+pip install -r requirements.txt
+nohup python shop/bot.py &
+```
+
+yoki `systemd` / `pm2` / Docker orqali.
 
 ## Guruh yoki kanal ID sini bilish
 
-Botni guruhga qo'shing va guruhga biror xabar yozing, keyin `php bot.php poll` ni to'xtatib turgan holda brauzerda oching:
+Botni guruhga qo'shing va guruhga biror xabar yozing, keyin brauzerda oching:
 `https://api.telegram.org/bot<TOKEN>/getUpdates` — `"chat":{"id":-100...}` qiymati guruh ID si.
