@@ -1,0 +1,7 @@
+# Faqat bot.php fayllari ochiq (Telegram webhook va cron havolasi).
+# config.php, data/ (baza), lib/ va boshqa fayllar brauzerdan yopiq.
+Options -Indexes
+Require all denied
+<Files "bot.php">
+  Require all granted
+</Files>
